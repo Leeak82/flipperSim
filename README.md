@@ -11,3 +11,7 @@ RogueMaster simulator in use:
 ![RogueMaster modules](screenshots/roguemaster-modules.png)
 ![RogueMaster modules, advanced](screenshots/roguemaster-modules-advanced.png)
 ![RogueMaster modules locked](screenshots/roguemaster-modules-locked.png)
+
+## Support
+
+If this helped you learn the Flipper, you can support the project here: [Donate via PayPal](https://paypal.me/EZLEE81)
