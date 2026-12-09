@@ -3472,5 +3472,48 @@ setInterval(function(){
   if(S.power&&(S.view==='action'||S.view==='tv')){panelTick();drawScreen();}
 },120);
 </script>
+<script>
+// ================= FlipperSim agent hooks (MCP) =================
+// Lets an MCP server (or any automation) drive this simulator through the
+// exact same input path a human uses: synthetic keyboard events dispatched
+// on document.body. No game logic is duplicated here; presses go through
+// the real keydown/keyup handlers, including long-press timing.
+//   window.__flipperSim.press('up'|'down'|'left'|'right'|'ok'|'back', holdMs?)
+//     -> Promise, resolves after keyup. holdMs 0-3000; hold >= ~700ms is a
+//        long press (BACK held ~1000ms powers the device on).
+//   window.__flipperSim.readScreen()
+//     -> {view, power, screenText, selected, xp, level}
+// screenText is the same accessible summary already rendered into
+// #screenText for screen readers.
+(function(){
+  var KEYMAP={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',ok:'Enter',back:'Escape'};
+  function fire(type,key){ document.body.dispatchEvent(new KeyboardEvent(type,{key:key,bubbles:true,cancelable:true})); }
+  function press(button,holdMs){
+    button=String(button||'').toLowerCase();
+    var key=KEYMAP[button];
+    if(!key) throw new Error('unknown button "'+button+'" (up, down, left, right, ok, back)');
+    var hold=Math.max(0,Math.min(3000,holdMs|0));
+    fire('keydown',key);
+    return new Promise(function(resolve){
+      setTimeout(function(){ fire('keyup',key); resolve(true); }, hold>0?hold:80);
+    });
+  }
+  function selectedLabel(){
+    try{
+      if(S.view==='mainmenu') return (MAIN_MENU[S.mainSel]&&MAIN_MENU[S.mainSel].label)||null;
+      if(S.view==='submenu'){ var s=(SUBMENUS[S.appId]||[])[S.subSel]; return (s&&s.label)||null; }
+      if(S.view==='list'&&S.list){ var it=S.list.items[S.list.sel]; return (it&&it.label)||null; }
+      if(S.view==='archive'||S.view==='favorite'){ var items=archiveItems(S.archiveTab); var a=items[Math.min(S.archiveSel,items.length-1)]; return (a&&a.label)||null; }
+    }catch(e){}
+    return null;
+  }
+  function readScreen(){
+    var el=document.getElementById('screenText');
+    var lvl=null; try{ lvl=level(); }catch(e){}
+    return {view:S.view,power:!!S.power,screenText:el?el.textContent:'',selected:selectedLabel(),xp:S.xp,level:lvl};
+  }
+  window.__flipperSim={version:1,press:press,readScreen:readScreen};
+})();
+</script>
 </body>
 </html>
